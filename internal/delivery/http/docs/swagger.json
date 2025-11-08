@@ -1,0 +1,190 @@
+{
+    "schemes": [
+        "http"
+    ],
+    "swagger": "2.0",
+    "info": {
+        "description": "HTTP API for queueing and tracking arithmetic progression tasks",
+        "title": "Arithmetic Progression API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "basePath": "/",
+    "paths": {
+        "/tasks": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Получить список задач",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/entities.ProgressionTask"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Добавить задачу прогрессии",
+                "parameters": [
+                    {
+                        "description": "Задача",
+                        "name": "task",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/gin.enqueueRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "entities.ProgressionTask": {
+            "type": "object",
+            "properties": {
+                "current_iteration": {
+                    "description": "Сколько уже итераций выполнено",
+                    "type": "integer"
+                },
+                "d": {
+                    "description": "Дельта между элементами",
+                    "type": "number"
+                },
+                "enqueued_at": {
+                    "description": "Когда поставлена в очередь",
+                    "type": "string"
+                },
+                "finished_at": {
+                    "description": "Когда завершилась (если завершилась)",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "Уникальный идентификатор",
+                    "type": "integer"
+                },
+                "interval_seconds": {
+                    "description": "Интервал между вычислениями",
+                    "type": "number"
+                },
+                "last_value": {
+                    "description": "Последнее вычисленное значение",
+                    "type": "number"
+                },
+                "n": {
+                    "description": "Кол-во элементов",
+                    "type": "integer"
+                },
+                "n1": {
+                    "description": "Стартовое значение",
+                    "type": "number"
+                },
+                "started_at": {
+                    "description": "Когда началась (если началась)",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Текущий статус задачи",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/entities.Status"
+                        }
+                    ]
+                },
+                "ttl_seconds": {
+                    "description": "Время хранения после завершения",
+                    "type": "number"
+                }
+            }
+        },
+        "entities.Status": {
+            "type": "string",
+            "enum": [
+                "В очереди",
+                "В процессе",
+                "Завершена"
+            ],
+            "x-enum-varnames": [
+                "StatusQueued",
+                "StatusInProgress",
+                "StatusDone"
+            ]
+        },
+        "gin.enqueueRequest": {
+            "type": "object",
+            "properties": {
+                "d": {
+                    "type": "number"
+                },
+                "interval_seconds": {
+                    "type": "number"
+                },
+                "n": {
+                    "type": "integer"
+                },
+                "n1": {
+                    "type": "number"
+                },
+                "ttl_seconds": {
+                    "type": "number"
+                }
+            }
+        }
+    }
+}

@@ -91,4 +91,3 @@ curl -X POST http://localhost:3000/tasks \
 
 ## Swagger
 После запуска сервиса документация доступна по адресу: `http://<host>:<port>/swagger/index.html`.
-# PerxArProgression

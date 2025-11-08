@@ -1,0 +1,127 @@
+basePath: /
+definitions:
+  entities.ProgressionTask:
+    properties:
+      current_iteration:
+        description: Сколько уже итераций выполнено
+        type: integer
+      d:
+        description: Дельта между элементами
+        type: number
+      enqueued_at:
+        description: Когда поставлена в очередь
+        type: string
+      finished_at:
+        description: Когда завершилась (если завершилась)
+        type: string
+      id:
+        description: Уникальный идентификатор
+        type: integer
+      interval_seconds:
+        description: Интервал между вычислениями
+        type: number
+      last_value:
+        description: Последнее вычисленное значение
+        type: number
+      "n":
+        description: Кол-во элементов
+        type: integer
+      n1:
+        description: Стартовое значение
+        type: number
+      started_at:
+        description: Когда началась (если началась)
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/entities.Status'
+        description: Текущий статус задачи
+      ttl_seconds:
+        description: Время хранения после завершения
+        type: number
+    type: object
+  entities.Status:
+    enum:
+    - В очереди
+    - В процессе
+    - Завершена
+    type: string
+    x-enum-varnames:
+    - StatusQueued
+    - StatusInProgress
+    - StatusDone
+  gin.enqueueRequest:
+    properties:
+      d:
+        type: number
+      interval_seconds:
+        type: number
+      "n":
+        type: integer
+      n1:
+        type: number
+      ttl_seconds:
+        type: number
+    type: object
+host: localhost:3000
+info:
+  contact: {}
+  description: HTTP API for queueing and tracking arithmetic progression tasks
+  title: Arithmetic Progression API
+  version: "1.0"
+paths:
+  /tasks:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/entities.ProgressionTask'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получить список задач
+      tags:
+      - Tasks
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Задача
+        in: body
+        name: task
+        required: true
+        schema:
+          $ref: '#/definitions/gin.enqueueRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Добавить задачу прогрессии
+      tags:
+      - Tasks
+swagger: "2.0"
