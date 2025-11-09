@@ -127,10 +127,6 @@ const docTemplate = `{
                     "description": "Интервал между вычислениями",
                     "type": "number"
                 },
-                "last_value": {
-                    "description": "Последнее вычисленное значение",
-                    "type": "number"
-                },
                 "n": {
                     "description": "Кол-во элементов",
                     "type": "integer"

@@ -1,9 +1,12 @@
 package gin
 
 import (
-	"github.com/gin-gonic/gin"
+	"errors"
+	"math"
 	"net/http"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
 type enqueueRequest struct {
@@ -26,6 +29,10 @@ type enqueueRequest struct {
 func (s *Server) EnqueueTask(c *gin.Context) {
 	var req enqueueRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := req.validate(); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -53,4 +60,17 @@ func (s *Server) ListTasks(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, tasks)
+}
+
+func (r *enqueueRequest) validate() error {
+	switch {
+	case r.N <= 0:
+		return errors.New("n must be a positive integer")
+	case r.IntervalSeconds <= 0 || math.IsNaN(r.IntervalSeconds) || math.IsInf(r.IntervalSeconds, 0):
+		return errors.New("interval_seconds must be a positive number")
+	case r.TTLSeconds <= 0 || math.IsNaN(r.TTLSeconds) || math.IsInf(r.TTLSeconds, 0):
+		return errors.New("ttl_seconds must be a positive number")
+	default:
+		return nil
+	}
 }

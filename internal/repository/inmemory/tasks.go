@@ -47,8 +47,14 @@ func (r *RepoMemory) GetTasks() ([]*entities.ProgressionTask, error) {
 		return tasks[i].EnqueuedAt.Before(tasks[j].EnqueuedAt)
 	})
 
-	for idx, task := range tasks {
-		task.QueuePosition = idx + 1
+	position := 0
+	for _, task := range tasks {
+		if task.Status == entities.StatusDone {
+			task.QueuePosition = 0
+			continue
+		}
+		position++
+		task.QueuePosition = position
 	}
 
 	return tasks, nil

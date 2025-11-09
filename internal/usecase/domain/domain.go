@@ -17,6 +17,7 @@ type Usecase struct {
 	ctx  context.Context
 
 	mu               sync.Mutex
+	enqueueCh        chan *entities.ProgressionTask
 	progressionQueue chan *entities.ProgressionTask
 	dispatcherCancel context.CancelFunc
 	dispatcherWG     sync.WaitGroup
@@ -33,7 +34,8 @@ func New(
 		cfg:              cfg,
 		ctx:              ctx,
 		repo:             repo,
-		progressionQueue: make(chan *entities.ProgressionTask, 1000),
+		enqueueCh:        make(chan *entities.ProgressionTask),
+		progressionQueue: make(chan *entities.ProgressionTask),
 	}, nil
 }
 
@@ -66,7 +68,11 @@ func (u *Usecase) OnStart(_ context.Context) error {
 
 	dispatcherCtx, cancel := context.WithCancel(u.ctx)
 	u.dispatcherCancel = cancel
-	u.dispatcherWG.Add(1)
+	u.dispatcherWG.Add(2)
+	go func() {
+		defer u.dispatcherWG.Done()
+		u.bufferTasks(dispatcherCtx)
+	}()
 	go func() {
 		defer u.dispatcherWG.Done()
 		u.startProgressionDispatcher(dispatcherCtx, maxConcurrency)

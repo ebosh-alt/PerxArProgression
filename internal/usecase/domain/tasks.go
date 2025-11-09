@@ -3,12 +3,17 @@ package domain
 import (
 	"ar-progression/internal/entities"
 	"context"
+	"errors"
 	"go.uber.org/zap"
 	"time"
 )
 
 // Enqueue — ставит задачу в очередь
 func (u *Usecase) Enqueue(ctx context.Context, n int, d, n1, intervalSec, ttlSec float64) (int64, error) {
+	if err := validateTaskParams(n, intervalSec, ttlSec); err != nil {
+		return 0, err
+	}
+
 	task := &entities.ProgressionTask{
 		N:                n,
 		D:                d,
@@ -27,8 +32,12 @@ func (u *Usecase) Enqueue(ctx context.Context, n int, d, n1, intervalSec, ttlSec
 	}
 	task.ID = id
 
-	u.progressionQueue <- task
-	return id, nil
+	select {
+	case u.enqueueCh <- task:
+		return id, nil
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
 }
 
 // List — получить список задач
@@ -57,7 +66,11 @@ func (u *Usecase) startProgressionDispatcher(ctx context.Context, maxConcurrency
 			return
 		case now := <-ticker.C:
 			_ = u.repo.DeleteExpired(now)
-		case task := <-u.progressionQueue:
+		case task, ok := <-u.progressionQueue:
+			if !ok {
+				u.log.Info("progression queue closed")
+				return
+			}
 			if task == nil {
 				continue
 			}
@@ -110,4 +123,44 @@ func durationFromSeconds(seconds float64) time.Duration {
 		return 0
 	}
 	return time.Duration(seconds * float64(time.Second))
+}
+
+func (u *Usecase) bufferTasks(ctx context.Context) {
+	defer close(u.progressionQueue)
+
+	var queue []*entities.ProgressionTask
+	for {
+		var (
+			next *entities.ProgressionTask
+			out  chan<- *entities.ProgressionTask
+		)
+		if len(queue) > 0 {
+			next = queue[0]
+			out = u.progressionQueue
+		}
+
+		select {
+		case task := <-u.enqueueCh:
+			if task != nil {
+				queue = append(queue, task)
+			}
+		case out <- next:
+			queue = queue[1:]
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func validateTaskParams(n int, intervalSec, ttlSec float64) error {
+	switch {
+	case n <= 0:
+		return errors.New("n must be a positive integer")
+	case intervalSec <= 0:
+		return errors.New("interval_seconds must be a positive number")
+	case ttlSec <= 0:
+		return errors.New("ttl_seconds must be a positive number")
+	default:
+		return nil
+	}
 }
